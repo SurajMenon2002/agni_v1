@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGNI — Responder Detection Monitor (Prototype)</title>
+  <style>
+    :root {
+      --bg-primary: #0b0f17;
+      --bg-card: #131a26;
+      --bg-elevated: #1b2434;
+      --border-subtle: #263247;
+      --text-main: #f3f6fc;
+      --text-muted: #8b9bb4;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-green: #10b981;
+      --accent-blue: #3b82f6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .prototype-banner {
+      background: rgba(245, 158, 11, 0.14);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+      text-align: center;
+      padding: 0.5rem 1rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 1.5rem; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #f97316, #dc2626);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.1rem;
+      padding: 0.45rem 0.75rem;
+      border-radius: 8px;
+      letter-spacing: 0.06em;
+    }
+
+    .brand-title h1 { font-size: 1.25rem; font-weight: 700; }
+    .brand-title p { font-size: 0.82rem; color: var(--text-muted); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--text-muted); }
+    .status-live .dot { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+    .status-stale .dot { background: var(--accent-amber); }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: 1.1fr 1.4fr;
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 820px) { .grid-top { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 1.35rem;
+    }
+
+    .card-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+
+    .hero-count-box {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin: 0.5rem 0 1rem;
+    }
+
+    .hero-count {
+      font-size: 5rem;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    .hero-count.detected { color: var(--accent-amber); }
+    .hero-count.high-alert { color: var(--accent-red); }
+
+    .alert-tag {
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+    }
+
+    .alert-tag.active {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .meta-item span { display: block; font-size: 0.75rem; color: var(--text-muted); }
+    .meta-item strong { font-size: 0.92rem; font-weight: 600; word-break: break-all; }
+
+    .chart-wrapper {
+      width: 100%;
+      height: 185px;
+      background: var(--bg-elevated);
+      border-radius: 10px;
+      padding: 0.75rem;
+    }
+
+    canvas { width: 100%; height: 100%; display: block; }
+
+    .sim-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-subtle);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+    }
+
+    .sim-title { font-size: 0.85rem; color: var(--text-muted); }
+    .sim-title strong { color: var(--text-main); }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+    button {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { background: #253147; border-color: #3b4d6b; }
+    button.primary { background: rgba(59, 130, 246, 0.2); border-color: rgba(59, 130, 246, 0.5); color: #93c5fd; }
+    button.danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--border-subtle); }
+    th { color: var(--text-muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .badge-num {
+      display: inline-block;
+      min-width: 28px;
+      text-align: center;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      font-weight: 700;
+      background: var(--bg-elevated);
+    }
+
+    .badge-num.nonzero { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+  </style>
+</head>
+<body>
+  <div class="prototype-banner">
+    Prototype Telemetry Interface — Stationary Bench Testing Only (Not Operational Rescue Guidance)
+  </div>
+
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-badge">AGNI</div>
+        <div class="brand-title">
+          <h1>Drone Human-Detection Responder Console</h1>
+          <p>Mother ESP32-CAM &rarr; ESP-NOW &rarr; Child ESP32-CAM &rarr; HTTP Receiver</p>
+        </div>
+      </div>
+
+      <div id="statusPill" class="status-pill status-stale">
+        <span class="dot"></span>
+        <span id="statusText">Waiting for Child Node...</span>
+      </div>
+    </header>
+
+    <div class="grid-top">
+      <div class="card">
+        <div class="card-label">Reported Human Presence (Child Output)</div>
+        <div class="hero-count-box">
+          <div id="peopleCount" class="hero-count">0</div>
+          <div id="alertTag" class="alert-tag">No Presence</div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span>Last Update (Local)</span>
+            <strong id="lastUpdated">—</strong>
+          </div>
+          <div class="meta-item">
+            <span>Packets Received</span>
+            <strong id="totalPackets">0</strong>
+          </div>
+          <div class="meta-item">
+            <span>Child Source IP</span>
+            <strong id="sourceIp">—</strong>
+          </div>
+          <div class="meta-item">
+            <span>Receiver Endpoint</span>
+            <strong id="endpointUrl">POST /data</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Detection Timeline (Recent 30 Packets)</div>
+        <div class="chart-wrapper">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="sim-bar">
+      <div class="sim-title">
+        <strong>Non-Electronic Bench Simulator:</strong> Inject test payloads directly to <code>POST /data</code>
+      </div>
+      <div class="btn-group">
+        <button onclick="sendSimulatedCount(0)">Send 0</button>
+        <button onclick="sendSimulatedCount(1)">Send 1</button>
+        <button onclick="sendSimulatedCount(2)">Send 2</button>
+        <button onclick="sendSimulatedCount(3)">Send 3</button>
+        <button class="primary" onclick="runSequence()">Run Demo Sequence</button>
+        <button class="danger" onclick="resetTelemetry()">Reset</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Incoming Telemetry Log</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Timestamp (Local)</th>
+              <th>Source IP</th>
+              <th>People Count</th>
+              <th>Origin</th>
+            </tr>
+          </thead>
+          <tbody id="logBody">
+            <tr>
+              <td colspan="5" style="color: var(--text-muted);">No packets received yet. Start Child ESP32-CAM or click a simulator button above.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("trendChart");
+    const ctx = canvas.getContext("2d");
+
+    function drawChart(history) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const points = history.slice(-30);
+      if (points.length === 0) {
+        ctx.fillStyle = "#8b9bb4";
+        ctx.font = "13px sans-serif";
+        ctx.fillText("Waiting for telemetry points...", 16, h / 2);
+        return;
+      }
+
+      const maxVal = Math.max(3, ...points.map(p => p.peopleCount));
+      const padLeft = 28, padRight = 14, padTop = 16, padBottom = 22;
+      const plotW = w - padLeft - padRight;
+      const plotH = h - padTop - padBottom;
+
+      ctx.strokeStyle = "#263247";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= maxVal; i++) {
+        const y = padTop + plotH - (i / maxVal) * plotH;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(w - padRight, y);
+        ctx.stroke();
+
+        ctx.fillStyle = "#8b9bb4";
+        ctx.font = "11px sans-serif";
+        ctx.fillText(String(i), 6, y + 4);
+      }
+
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      points.forEach((pt, idx) => {
+        const x = padLeft + (points.length === 1 ? plotW / 2 : (idx / (points.length - 1)) * plotW);
+        const y = padTop + plotH - (pt.peopleCount / maxVal) * plotH;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      points.forEach((pt, idx) => {
+        const x = padLeft + (points.length === 1 ? plotW / 2 : (idx / (points.length - 1)) * plotW);
+        const y = padTop + plotH - (pt.peopleCount / maxVal) * plotH;
+        ctx.fillStyle = pt.peopleCount > 0 ? "#ef4444" : "#3b82f6";
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function formatLocalTime(isoStr) {
+      if (!isoStr) return "—";
+      const d = new Date(isoStr);
+      return d.toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    async function refreshState() {
+      try {
+        const res = await fetch("/latest");
+        if (!res.ok) return;
+        const data = await res.json();
+
+        const countEl = document.getElementById("peopleCount");
+        const alertEl = document.getElementById("alertTag");
+        const statusPill = document.getElementById("statusPill");
+        const statusText = document.getElementById("statusText");
+
+        countEl.textContent = data.peopleCount;
+        countEl.className = "hero-count" +
+          (data.peopleCount >= 2 ? " high-alert" : data.peopleCount === 1 ? " detected" : "");
+
+        if (data.peopleCount > 0) {
+          alertEl.textContent = data.peopleCount === 1 ? "1 Person Detected" : `${data.peopleCount} People Detected`;
+          alertEl.className = "alert-tag active";
+        } else {
+          alertEl.textContent = "No Presence";
+          alertEl.className = "alert-tag";
+        }
+
+        document.getElementById("lastUpdated").textContent = formatLocalTime(data.lastUpdated);
+        document.getElementById("totalPackets").textContent = data.totalPackets;
+        if (data.serverUrl) document.getElementById("endpointUrl").textContent = data.serverUrl;
+
+        const history = data.history || [];
+        document.getElementById("sourceIp").textContent =
+          history.length > 0 ? (history[history.length - 1].sourceIp || "—") : "—";
+
+        if (!data.lastUpdated) {
+          statusPill.className = "status-pill status-stale";
+          statusText.textContent = "Waiting for Child Node...";
+        } else if (data.stale) {
+          statusPill.className = "status-pill status-stale";
+          statusText.textContent = "Stale Link (>10s since update)";
+        } else {
+          statusPill.className = "status-pill status-live";
+          statusText.textContent = "Live Telemetry Active";
+        }
+
+        const tbody = document.getElementById("logBody");
+        if (history.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="color: var(--text-muted);">No packets received yet. Start Child ESP32-CAM or click a simulator button above.</td></tr>';
+        } else {
+          const recent = history.slice().reverse().slice(0, 15);
+          tbody.innerHTML = recent.map((item, idx) => {
+            const origin = (item.sourceIp === "127.0.0.1" || item.sourceIp === "::1")
+              ? "Local Simulator"
+              : "Child ESP32-CAM";
+            const badgeClass = item.peopleCount > 0 ? "badge-num nonzero" : "badge-num";
+            return `<tr>
+              <td>${data.totalPackets - idx}</td>
+              <td>${formatLocalTime(item.timestamp)}</td>
+              <td><code>${item.sourceIp}</code></td>
+              <td><span class="${badgeClass}">${item.peopleCount}</span></td>
+              <td>${origin}</td>
+            </tr>`;
+          }).join("");
+        }
+
+        drawChart(history);
+      } catch (err) {
+        document.getElementById("statusPill").className = "status-pill status-stale";
+        document.getElementById("statusText").textContent = "Receiver Offline";
+      }
+    }
+
+    async function sendSimulatedCount(val) {
+      await fetch("/data", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ peopleCount: val })
+      });
+      await refreshState();
+    }
+
+    async function resetTelemetry() {
+      await fetch("/reset", { method: "POST" });
+      await refreshState();
+    }
+
+    async function runSequence() {
+      const seq = [0, 1, 2, 2, 3, 1, 0];
+      for (const val of seq) {
+        await sendSimulatedCount(val);
+        await new Promise(r => setTimeout(r, 650));
+      }
+    }
+
+    setInterval(refreshState, 1000);
+    refreshState();
+  </script>
+</body>
+</html>
